@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gear Buff Chart</title>
+<style>
+  :root {
+    --surface-1: #ffffff;
+    --surface-2: #f5f5f5;
+    --border: #e0e0e0;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --accent: #257de0;
+    --pin: #f47230;
+    --better: #e0218a;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1: #191919;
+      --surface-2: #232323;
+      --border: #383838;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --accent: #338ced;
+      --pin: #e76624;
+      --better: #f03a9c;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+  header { padding: 16px 20px 8px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); font-size: 13px; margin: 0; }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: start;
+    padding: 12px 20px; border-bottom: 1px solid var(--border);
+  }
+  .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+  .controls input[type=number], .controls select {
+    font: inherit; font-size: 14px; color: var(--text-primary);
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; width: 130px;
+  }
+  .controls select { width: auto; }
+  .controls .check { flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--text-primary); }
+  /* No label text above these, so push them down level with the other inputs. */
+  .controls .no-label { margin-top: 21px; }
+  .checks { display: flex; flex-direction: column; gap: 8px; padding-top: 27px; }
+  .checks .check-row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  /* Next to the weapon box: line the checkboxes up with its title. */
+  .weapon-box:not(.hidden) + .checks { padding-top: 9px; }
+  .controls button {
+    font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); cursor: pointer;
+  }
+  .weapon-box {
+    display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end;
+    padding: 8px 12px 10px; border: 2px solid var(--accent); border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+  }
+  .weapon-box .title { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .controls .weapon-box label { color: var(--text-primary); }
+  .controls .weapon-box input { background: var(--surface-1); border-color: var(--accent); }
+  .tabs { display: flex; gap: 4px; padding: 14px 20px 0; border-bottom: 1px solid var(--border); }
+  .tabs button {
+    font: inherit; font-weight: 600; padding: 8px 16px; border: none; background: none;
+    color: var(--text-secondary); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px;
+  }
+  .tabs button:hover { color: var(--text-primary); }
+  .tabs button[aria-pressed=true] { color: var(--accent); border-bottom-color: var(--accent); }
+  .hidden { display: none !important; }
+  .summary { padding: 10px 20px; font-size: 13px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }
+  .summary b { color: var(--text-primary); font-weight: 600; }
+  .summary .ratio { flex-basis: 100%; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border, rgba(127,127,127,.25)); }
+  .legend { display: flex; align-items: center; gap: 8px; }
+  .legend .bar { width: 160px; height: 10px; border-radius: 3px; }
+  .wrap { overflow: auto; max-height: calc(100vh - 235px); margin: 0 20px 20px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; background: var(--surface-1); }
+  th, td { font-size: 13px; text-align: center; white-space: nowrap; }
+  td { min-width: 52px; height: 44px; border-radius: 4px; cursor: pointer; font-weight: 500; line-height: 1.15; }
+  td .hi { font-size: 13px; font-weight: 600; }
+  td .lo { font-size: 11px; opacity: .85; }
+  thead th:first-child, tbody th { width: 72px; }
+  td.better { box-shadow: inset 0 0 0 3px var(--better); }
+  td.pinned { outline: 4px solid var(--pin); outline-offset: -1px; }
+  .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 3px solid; vertical-align: -2px; margin-right: 5px; }
+  td:hover { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+  thead th {
+    position: sticky; top: 0; z-index: 2; background: var(--surface-1);
+    color: var(--text-secondary); font-weight: 500; padding: 4px 0; min-width: 46px;
+  }
+  tbody th {
+    position: sticky; left: 0; z-index: 1; background: var(--surface-1);
+    color: var(--text-secondary); font-weight: 500; padding: 0 8px 0 4px; text-align: right;
+  }
+  thead th.corner { left: 0; z-index: 3; text-align: right; padding-right: 8px; font-size: 10px; line-height: 1.2; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 10; display: none;
+    background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 12px; min-width: 220px;
+  }
+  .tip .row { display: flex; justify-content: space-between; gap: 16px; }
+  .tip .row span:first-child { color: var(--text-secondary); }
+  .tip hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
+  footer { padding: 0 20px 20px; font-size: 12px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="tabs" id="tabs" role="group" aria-label="Gear type">
+  <button type="button" data-tab="commando">Commando (Ranged)</button>
+  <button type="button" data-tab="cqb">CQB (Melee)</button>
+</div>
+
+<header>
+  <h1>Damage Boost by <span class="gear-name">Commando</span> Gear Totals</h1>
+</header>
+
+<div class="controls">
+  <label><span><span class="stat-name">Ranged Combat</span> (shown, with morale + clothing)</span>
+    <input id="stat" type="number" min="0" step="1" value="100">
+  </label>
+  <label>Morale boost (%)
+    <input id="morale" type="number" step="any" value="0">
+  </label>
+  <label>Clothing boost (%)
+    <input id="clothing" type="number" step="any" value="0">
+  </label>
+  <label class="no-label">
+    <select id="mode" aria-label="Show">
+      <option value="mult">Total damage multiplier</option>
+      <option value="damage">Damage per hit</option>
+    </select>
+  </label>
+  <div id="weaponBox" class="weapon-box hidden" role="group" aria-labelledby="weaponTitle">
+    <div class="title" id="weaponTitle">Weapon settings</div>
+    <label>Weapon damage (shown in inventory)
+      <input id="base" type="number" min="0" step="1" value="100">
+    </label>
+    <label>Weapon damage boost from craft/roll (%)
+      <input id="weap" type="number" step="any" value="0">
+    </label>
+  </div>
+  <div class="checks">
+    <div class="check-row">
+      <label class="check"><input id="spec" type="checkbox"> Weapon Specialization (+10%)</label>
+      <label class="check"><input id="improvised" type="checkbox"> Improvised weapon</label>
+    </div>
+    <label id="impWrap" class="hidden">Improvised Combat (shown, with morale)
+      <input id="imp" type="number" min="0" step="1" value="50">
+    </label>
+  </div>
+  <button id="unpin" class="no-label hidden">Clear pinned cell</button>
+</div>
+
+<div class="summary" id="summary"></div>
+
+<div class="wrap"><table id="grid"></table></div>
+
+<footer>
+  Model: Final = Base × (1 + Damage% + 10%·Spec) × (1 + Stat / 250), where Stat = base <span class="stat-name">Ranged Combat</span> × (1 + Morale%) × (1 + Clothing% + <span class="stat-name">Ranged Combat</span>%). Clothing and gear add together; morale multiplies on top.
+  <span id="impNote" class="hidden">For improvised weapons, Stat / 250 is also multiplied by (Improvised Combat before morale) / 10. This assumes the gear does not change Improvised Combat.</span>
+  The game shows <span class="stat-name">Ranged Combat</span> rounded down and the base stat can have one decimal, so every base stat (in steps of 0.1) whose boosted value (morale + clothing) displays as the number entered is possible.
+  Weapon damage works the same way: the shown damage is floor(weapon damage × (1 + weapon boost%)), with weapon damage in steps of 0.1, and gear Damage % multiplies on top.
+  Each cell shows the highest possible value (top) and the lowest (bottom).
+</footer>
+
+<div class="tip" id="tip"></div>
+
+<script>
+// Buff values shown: from the cap down to a minimum, in 2.5% steps.
+function steps(max, min) {
+  const out = [];
+  for (let v = max; v >= min - 1e-9; v -= 2.5) out.push(Math.round(v * 100) / 100);
+  return out;
+}
+
+// One entry per tab. dmg = Damage % rows, combat = Ranged/Melee Combat % columns,
+// both highest first. Use steps(max, min), or list exact values: [64.47, 61.97, ...].
+const GEAR = {
+  commando: {
+    name: "Commando", stat: "Ranged Combat", short: "Ranged", abbr: "RC",
+    dmg: steps(64.47, 41.97),
+    combat: steps(173.59, 111.09),
+  },
+  cqb: {
+    name: "CQB", stat: "Melee Combat", short: "Melee", abbr: "MC",
+    dmg: steps(64.47, 41.97),
+    combat: steps(82.37, 54.87),
+  },
+};
+let tab = "commando";
+let G = GEAR[tab];   // the open tab's entry
+
+// Multi-hue sequential ramp (light yellow -> green -> teal -> blue -> navy).
+// Lightness falls steadily, so it still reads low -> high without a legend.
+const RAMP = ["#ffffd9","#edf8b1","#c7e9b4","#7fcdbb","#41b6c4","#1d91c0","#225ea8","#253494","#081d58"];
+const hexToRgb = h => [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16));
+const RAMP_RGB = RAMP.map(hexToRgb);
+const dark = matchMedia("(prefers-color-scheme: dark)");
+
+function colorAt(t) {
+  const x = t * (RAMP_RGB.length - 1);
+  const i = Math.min(Math.floor(x), RAMP_RGB.length - 2);
+  const f = x - i;
+  const c = RAMP_RGB[i].map((v, k) => Math.round(v + (RAMP_RGB[i + 1][k] - v) * f));
+  // Pick black or white text by the cell's luminance.
+  const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  return { bg: `rgb(${c})`, fg: lum < 0.5 ? "#ffffff" : "#191919" };
+}
+
+const $ = id => document.getElementById(id);
+let pinned = null; // {d, r}: d = Damage %, r = Ranged/Melee Combat %
+
+// The game shows floor(value × (1 + boost)), and the unboosted value can have
+// one decimal. Find every value (in 0.1 steps) that displays as the number
+// entered, and return the lowest and highest true boosted value.
+function possible(shownRaw, boostPct) {
+  const shown = Math.max(0, Math.floor(+shownRaw || 0));
+  const m = (+boostPct || 0) / 100;
+  const k0 = Math.floor(shown / (1 + m) * 10) - 2, k1 = Math.ceil((shown + 1) / (1 + m) * 10) + 2;
+  const vals = [];
+  for (let k = Math.max(0, k0); k <= k1; k++) {
+    const b = k / 10;
+    if (Math.floor(b * (1 + m) + 1e-9) === shown) vals.push(b);
+  }
+  if (!vals.length) return { shown, m, ok: false, bLo: shown / (1 + m), bHi: shown / (1 + m), sLo: shown, sHi: shown };
+  const bLo = vals[0], bHi = vals[vals.length - 1];
+  return { shown, m, ok: true, bLo, bHi, sLo: bLo * (1 + m), sHi: bHi * (1 + m) };
+}
+// Stat = base × (1 + morale) × (1 + clothing + gear). The stat entered already
+// includes morale and clothing but not gear: base × (1 + morale) × (1 + clothing).
+const clothing = () => (+$("clothing").value || 0) / 100;
+const trueStat = () => possible($("stat").value,
+  ((1 + (+$("morale").value || 0) / 100) * (1 + clothing()) - 1) * 100);
+// What gear with r% Ranged/Melee Combat multiplies the entered stat by.
+const gearMult = r => (1 + clothing() + r / 100) / (1 + clothing());
+// Improvised weapons multiply Stat / 250 by (improvised stat before morale) / 10.
+// Regular weapons use 1. lo/hi cover every improvised stat that displays as entered.
+function impFactor() {
+  if (!$("improvised").checked) return { on: false, lo: 1, hi: 1, mid: 1 };
+  const t = possible($("imp").value, $("morale").value);
+  const lo = t.bLo / 10, hi = t.bHi / 10;
+  return { on: true, t, lo, hi, mid: (lo + hi) / 2 };
+}
+const trueWeapon = () => possible($("base").value, $("weap").value);
+
+// f = improvised factor (1 for regular weapons).
+function model(s0, f, spec, d, r) {
+  const D = 1 + d / 100 + (spec ? 0.10 : 0);
+  const S = s0 * gearMult(r);
+  const M = 1 + S / 250 * f;
+  return { D, S, M, mult: D * M };
+}
+
+// v = damage multiplier; w = weapon damage (only used for damage per hit).
+function fmt(mode, v, w) {
+  if (mode === "mult") return v.toFixed(2);
+  return Math.round(v * w).toString();
+}
+
+function render() {
+  const ts = trueStat(), tw = trueWeapon(), im = impFactor();
+  const spec = $("spec").checked;
+  const mode = $("mode").value;
+  $("weaponBox").classList.toggle("hidden", mode !== "damage");
+  $("impWrap").classList.toggle("hidden", !im.on);
+  $("impNote").classList.toggle("hidden", !im.on);
+  $("unpin").classList.toggle("hidden", !pinned);
+
+  const lowV = (d, r) => model(ts.sLo, im.lo, spec, d, r).mult;
+  const highV = (d, r) => model(ts.sHi, im.hi, spec, d, r).mult;
+  const vmax = highV(G.dmg[0], G.combat[0]);
+  const vmin = lowV(G.dmg[G.dmg.length - 1], G.combat[G.combat.length - 1]);
+
+  const unit = mode === "mult" ? "total damage multiplier" : "damage per hit";
+  // With a cell pinned, mark every cell whose damage beats it (same midpoint
+  // comparison as "vs pinned" in the tooltip).
+  const s0 = (ts.sLo + ts.sHi) / 2;
+  const pinMult = pinned ? model(s0, im.mid, spec, pinned.d, pinned.r).mult : Infinity;
+  let nBetter = 0;
+  let html = `<thead><tr><th class="corner">Damage % ↓<br>${G.short} % →</th>`;
+  for (const r of G.combat) html += `<th>${r.toFixed(2)}</th>`;
+  html += `</tr></thead><tbody>`;
+  for (const d of G.dmg) {
+    html += `<tr><th>${d.toFixed(2)}</th>`;
+    for (const r of G.combat) {
+      const lo = lowV(d, r), hi = highV(d, r);
+      const mid = (lo + hi) / 2;
+      const t = vmax > vmin ? Math.min(1, Math.max(0, (mid - vmin) / (vmax - vmin))) : 0;
+      const c = colorAt(t);
+      const isPin = pinned && pinned.d === d && pinned.r === r;
+      const better = !isPin && model(s0, im.mid, spec, d, r).mult > pinMult + 1e-9;
+      if (better) nBetter++;
+      const pin = isPin ? ' class="pinned"' : better ? ' class="better"' : "";
+      const a = fmt(mode, hi, tw.sHi), b = fmt(mode, lo, tw.sLo);
+      const body = a === b ? `<div class="hi">${a}</div>` : `<div class="hi">${a}</div><div class="lo">${b}</div>`;
+      html += `<td${pin} data-d="${d}" data-r="${r}" style="background:${c.bg};color:${c.fg}">${body}</td>`;
+    }
+    html += `</tr>`;
+  }
+  $("grid").innerHTML = html + `</tbody>`;
+
+  const cLo = colorAt(0).bg, cHi = colorAt(1).bg;
+  const range = (a, b, n) => a.toFixed(n) === b.toFixed(n) ? a.toFixed(n) : `${a.toFixed(n)}–${b.toFixed(n)}`;
+  // Combat stat after equipping gear, across the chart's columns.
+  const rLo = G.combat[G.combat.length - 1], rHi = G.combat[0];
+  const gLo = ts.sLo * gearMult(rLo), gHi = ts.sHi * gearMult(rHi);
+  $("summary").innerHTML =
+    `<span>Cells show <b>${unit}</b> (top: highest possible, bottom: lowest)</span>` +
+    `<span class="legend">${fmt(mode, vmin, tw.sLo)} <span class="bar" style="background:linear-gradient(90deg,${cLo},${cHi})"></span> ${fmt(mode, vmax, tw.sHi)}</span>` +
+    (mode === "damage" ? (tw.ok
+      ? `<span>Weapon damage <b>${range(tw.bLo, tw.bHi, 1)}</b> → with boost <b>${range(tw.sLo, tw.sHi, 2)}</b> (shown ${tw.shown})</span>`
+      : `<span>No weapon damage (in 0.1 steps) gives ${tw.shown} at +${(tw.m * 100).toFixed(2)}%; using ${tw.shown} as entered</span>`) : "") +
+    (ts.ok
+      ? `<span>Base ${G.stat} <b>${range(ts.bLo, ts.bHi, 1)}</b> → with morale + clothing (+${(ts.m * 100).toFixed(2)}%) <b>${range(ts.sLo, ts.sHi, 2)}</b> (shown ${ts.shown})</span>`
+      : `<span>No base stat (in 0.1 steps) gives ${ts.shown} at +${(ts.m * 100).toFixed(2)}% morale + clothing; using ${ts.shown} as entered</span>`) +
+    (im.on ? (im.t.ok
+      ? `<span>Improvised Combat before morale <b>${range(im.t.bLo, im.t.bHi, 1)}</b> (shown ${im.t.shown}) → stat counts <b>×${range(im.lo, im.hi, 2)}</b></span>`
+      : `<span>No improvised stat (in 0.1 steps) gives ${im.t.shown} at +${(im.t.m * 100).toFixed(2)}% morale; using ${im.t.shown} as entered</span>`) : "") +
+    `<span>After gear (+${rLo.toFixed(2)}% to +${rHi.toFixed(2)}%): ` +
+    `true <b>${gLo.toFixed(2)}–${gHi.toFixed(2)}</b>, in-game <b>${Math.floor(gLo + 1e-9)}–${Math.floor(gHi + 1e-9)}</b></span>` +
+    (pinned ? `<span><span class="key" style="border-color:var(--pin)"></span>Selected cell</span>` +
+      `<span><span class="key" style="border-color:var(--better)"></span>Better than selected (<b>${nBetter}</b> ${nBetter === 1 ? "cell" : "cells"})</span>` : "") +
+    ratioText(ts, im.mid, spec);
+}
+
+// Ranged/Melee Combat % points worth 1 Damage % point: R = (1 + Clothing%) × (250 / (S0 × f) + gearMult) / (1 + Damage% + Spec).
+function ratioAt(s0, f, spec, d, r) {
+  const D = 1 + d / 100 + (spec ? 0.10 : 0);
+  return s0 * f > 0 ? (1 + clothing()) * (250 / (s0 * f) + gearMult(r)) / D : Infinity;
+}
+function ratioText(ts, f, spec) {
+  if (!((ts.sLo + ts.sHi) * f > 0)) return `<span class="ratio">${G.abbr} to Damage ratio: n/a (${ts.sHi > 0 ? "Improvised Combat" : G.stat} is 0)</span>`;
+  const dLo = G.dmg[G.dmg.length - 1], dHi = G.dmg[0], rLo = G.combat[G.combat.length - 1], rHi = G.combat[0];
+  const s0 = (ts.sLo + ts.sHi) / 2;
+  const at = (d, r) => ratioAt(s0, f, spec, d, r).toFixed(2);
+  let t = `<span class="ratio">${G.abbr} to Damage ratio: every <b>${at(dHi, rLo)}–${at(dLo, rHi)}%</b> ${G.abbr} buff = <b>1%</b> Damage buff across this chart`;
+  if (pinned) t += `; at pinned cell (${pinned.d.toFixed(2)} / ${pinned.r.toFixed(2)}): <b>${at(pinned.d, pinned.r)}%</b> ${G.abbr} = 1% Damage`;
+  return t + `</span>`;
+}
+
+// Tooltip
+const tip = $("tip");
+function showTip(td, ev) {
+  const ts = trueStat(), tw = trueWeapon(), im = impFactor();
+  const spec = $("spec").checked;
+  const d = +td.dataset.d, r = +td.dataset.r;
+  const lo = model(ts.sLo, im.lo, spec, d, r), hi = model(ts.sHi, im.hi, spec, d, r);
+  const mid = model((ts.sLo + ts.sHi) / 2, im.mid, spec, d, r);
+  const span = (a, b, n, pre = "") => a.toFixed(n) === b.toFixed(n)
+    ? `${pre}${a.toFixed(n)}` : `${pre}${a.toFixed(n)} – ${pre}${b.toFixed(n)}`;
+  // Exchange rate at this cell: Ranged/Melee Combat % points worth 1 Damage % point.
+  const s0 = (ts.sLo + ts.sHi) / 2;
+  const R = ratioAt(s0, im.mid, spec, d, r);
+  const row = (a, b) => `<div class="row"><span>${a}</span><span>${b}</span></div>`;
+  let h = row("Damage buff", `${d.toFixed(2)}%`) + row(`${G.abbr} buff`, `${r.toFixed(2)}%`) + `<hr>` +
+    row(`${G.abbr} after gear (true)`, span(lo.S, hi.S, 2)) +
+    row(`${G.abbr} after gear (in-game)`,
+      Math.floor(lo.S + 1e-9) === Math.floor(hi.S + 1e-9) ? Math.floor(lo.S + 1e-9)
+        : `${Math.floor(lo.S + 1e-9)} – ${Math.floor(hi.S + 1e-9)}`) +
+    row("Damage part", `×${mid.D.toFixed(4)}`) +
+    (im.on ? row("Improvised factor", span(im.lo, im.hi, 2, "×")) : "") +
+    row(`${G.abbr} part`, span(lo.M, hi.M, 4, "×")) +
+    row("Total multiplier", span(lo.mult, hi.mult, 4, "×"));
+  if ($("mode").value === "damage") {
+    const a = Math.round(lo.mult * tw.sLo), b = Math.round(hi.mult * tw.sHi);
+    h += row("Weapon damage (true)", span(tw.sLo, tw.sHi, 2)) +
+      row("Damage per hit", a === b ? a : `${a} – ${b}`);
+  }
+  h += `<hr>` + row(`${G.abbr} to Damage ratio`, isFinite(R) ? `${R.toFixed(2)}% ${G.abbr} = 1% Damage` : "n/a");
+  if (pinned && !(pinned.d === d && pinned.r === r)) {
+    const pm = model(s0, im.mid, spec, pinned.d, pinned.r).mult;
+    const diff = (mid.mult / pm - 1) * 100;
+    h += `<hr>` + row(`vs pinned (${pinned.d.toFixed(2)} / ${pinned.r.toFixed(2)})`,
+      `<b>${diff >= 0 ? "+" : ""}${diff.toFixed(2)}%</b>`);
+  }
+  tip.innerHTML = h;
+  tip.style.display = "block";
+  moveTip(ev);
+}
+function moveTip(ev) {
+  const pad = 14, w = tip.offsetWidth, hgt = tip.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + w > innerWidth) x = ev.clientX - w - pad;
+  if (y + hgt > innerHeight) y = ev.clientY - hgt - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+$("grid").addEventListener("mouseover", e => { const td = e.target.closest("td"); if (td) showTip(td, e); });
+$("grid").addEventListener("mousemove", e => { if (e.target.closest("td")) moveTip(e); });
+$("grid").addEventListener("mouseleave", () => tip.style.display = "none");
+$("grid").addEventListener("click", e => {
+  const td = e.target.closest("td"); if (!td) return;
+  const d = +td.dataset.d, r = +td.dataset.r;
+  pinned = pinned && pinned.d === d && pinned.r === r ? null : { d, r };
+  render(); showTip(document.querySelector(`td[data-d="${d}"][data-r="${r}"]`), e);
+});
+$("unpin").addEventListener("click", () => { pinned = null; render(); });
+const INPUTS = ["stat", "morale", "clothing", "mode", "base", "weap", "spec", "improvised", "imp"];
+for (const id of INPUTS) $(id).addEventListener("input", render);
+dark.addEventListener("change", render);
+
+// Tabs. Each one keeps its own inputs and pinned cell.
+const isCheck = id => $(id).type === "checkbox";
+const prop = id => isCheck(id) ? "checked" : "value";
+const saved = {};
+function openTab(name) {
+  if (name !== tab) {
+    saved[tab] = { pinned, inputs: INPUTS.map(id => $(id)[prop(id)]) };
+    const old = saved[name];
+    INPUTS.forEach((id, i) => $(id)[prop(id)] = old ? old.inputs[i] : $(id)[isCheck(id) ? "defaultChecked" : "defaultValue"] ?? "mult");
+    pinned = old ? old.pinned : null;
+  }
+  tab = name; G = GEAR[name];
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.tab === name);
+  for (const el of document.querySelectorAll(".gear-name")) el.textContent = G.name;
+  for (const el of document.querySelectorAll(".stat-name")) el.textContent = G.stat;
+  render();
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) openTab(b.dataset.tab); });
+openTab(tab);
+</script>
+</body>
+</html>
