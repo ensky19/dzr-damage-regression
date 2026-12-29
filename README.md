@@ -39,7 +39,7 @@ $$
 
 ## Calculating $S$
 
-This was measured with Ranged Combat and Commando Gear. Melee Combat with CQB Gear probably works the same way, but has not been checked.
+This was measured using both Ranged Combat with Commando Gear, and Melee Combat with CQB Gear.
 
 $$
 S = S_{\text{base}} \times (1 + \text{Morale}) \times (1 + \text{Clothing} + \text{C})
